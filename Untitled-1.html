@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SFS · Quality Assurance — Prototype</title>
+<style>
+  :root{
+    --navy:#0b1220; --navy-2:#141c30;
+    --blue:#2f6fee; --blue-dark:#1f4fc4; --blue-tint:#eaf1ff;
+    --bg:#f4f6f9; --card:#ffffff; --border:#e5e8ee;
+    --text:#111827; --text-2:#6b7280; --text-3:#9aa1ad;
+    --green:#0f9d58; --green-bg:#e7f7ee;
+    --amber:#b7791f; --amber-bg:#fff3dc;
+    --red:#d93025; --red-bg:#fdeceb;
+    --radius:12px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);}
+  a{color:inherit;text-decoration:none;}
+  button{font-family:inherit;cursor:pointer;}
+  .app{display:flex;min-height:100vh;}
+
+  /* Sidebar */
+  .sidebar{width:230px;background:var(--navy);color:#fff;display:flex;flex-direction:column;flex-shrink:0;}
+  .brand{display:flex;gap:10px;align-items:center;padding:22px 20px 18px;}
+  .brand-icon{width:30px;height:30px;border-radius:8px;background:#1c2946;display:flex;align-items:center;justify-content:center;}
+  .brand-title{font-size:16px;font-weight:700;line-height:1.1;}
+  .brand-sub{font-size:11px;color:#8b94a8;}
+  .nav{padding:8px 12px;flex:1;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;font-size:14px;color:#c7cede;cursor:pointer;font-weight:500;}
+  .nav-item.active{background:var(--blue);color:#fff;}
+  .nav-item:not(.active):hover{background:var(--navy-2);}
+  .sidebar-foot{padding:16px 20px;border-top:1px solid #1e2a44;display:flex;gap:10px;align-items:center;}
+  .dot{width:22px;height:22px;border-radius:50%;background:#1f8a70;flex-shrink:0;}
+  .foot-title{font-size:12.5px;font-weight:600;}
+  .foot-sub{font-size:10.5px;color:#8b94a8;}
+
+  /* Main */
+  .main{flex:1;display:flex;flex-direction:column;min-width:0;}
+  .topbar{height:64px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:18px;padding:0 28px;flex-shrink:0;}
+  .search{flex:1;max-width:480px;background:#f0f2f5;border-radius:8px;padding:9px 14px;font-size:13px;color:var(--text-3);display:flex;align-items:center;gap:8px;}
+  .top-actions{display:flex;align-items:center;gap:16px;margin-left:auto;color:var(--text-2);}
+  .icon-btn{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;}
+  .icon-btn:hover{background:#f0f2f5;}
+  .badge-dot{position:absolute;top:6px;right:7px;width:6px;height:6px;border-radius:50%;background:var(--red);}
+  .user{display:flex;align-items:center;gap:10px;padding-left:16px;border-left:1px solid var(--border);}
+  .user-name{font-size:13px;font-weight:600;text-align:right;line-height:1.2;}
+  .user-role{font-size:11px;color:var(--text-2);}
+  .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#2f6fee,#0b1220);}
+
+  .content{padding:28px 32px 60px;overflow-y:auto;}
+  .crumbs{font-size:12.5px;color:var(--text-3);margin-bottom:16px;}
+  .crumbs a:hover{color:var(--blue);}
+  .crumbs .sep{margin:0 6px;}
+  .crumbs .current{color:var(--text);font-weight:500;}
+
+  /* Cards */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);}
+  .btn{border:none;border-radius:8px;padding:10px 18px;font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;}
+  .btn-primary{background:var(--blue);color:#fff;}
+  .btn-primary:hover{background:var(--blue-dark);}
+  .btn-ghost{background:transparent;color:var(--text-2);}
+  .btn-ghost:hover{color:var(--text);}
+  .btn-outline{background:#fff;border:1px solid var(--border);color:var(--text);}
+  .btn-outline:hover{border-color:#c9ced8;}
+
+  /* ---------- DASHBOARD ---------- */
+  .page-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;}
+  .page-head h1{font-size:26px;margin:0 0 4px;}
+  .page-head p{margin:0;color:var(--text-2);font-size:14px;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px;}
+  .kpi-card{padding:18px 20px;}
+  .kpi-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .kpi-label{font-size:11px;letter-spacing:.04em;color:var(--text-3);font-weight:700;}
+  .kpi-icon{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .kpi-value{font-size:28px;font-weight:700;margin-bottom:6px;}
+  .kpi-note{font-size:12px;color:var(--text-2);}
+  .kpi-bar{height:6px;background:#eef0f4;border-radius:4px;margin-top:10px;overflow:hidden;}
+  .kpi-bar > div{height:100%;background:var(--green);}
+  .kpi-link{font-size:12.5px;color:var(--blue);font-weight:600;margin-top:10px;display:inline-block;}
+  .alarm-chip{font-size:11px;background:var(--red-bg);color:var(--red);padding:5px 8px;border-radius:6px;margin-top:6px;display:block;font-weight:600;}
+
+  .mid-grid{display:grid;grid-template-columns:2fr 1.2fr;gap:16px;margin-bottom:16px;align-items:stretch;}
+  .panel{padding:20px 22px;}
+  .panel-title{font-size:12px;letter-spacing:.03em;font-weight:700;color:var(--text-2);margin-bottom:4px;}
+  .panel-sub{font-size:12.5px;color:var(--text-3);margin-bottom:16px;}
+  .matrix{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+  .matrix-cell{border-radius:10px;padding:16px;cursor:pointer;border:2px solid transparent;transition:.15s;}
+  .matrix-cell.high{background:var(--red-bg);}
+  .matrix-cell.medium{background:var(--amber-bg);}
+  .matrix-cell.low{background:var(--green-bg);}
+  .matrix-cell.selected.high{border-color:var(--red);}
+  .matrix-cell.selected.medium{border-color:var(--amber);}
+  .matrix-cell.selected.low{border-color:var(--green);}
+  .matrix-cell:hover{filter:brightness(0.97);}
+  .matrix-label{font-size:11px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:6px;margin-bottom:10px;}
+  .matrix-label .dot2{width:7px;height:7px;border-radius:50%;}
+  .matrix-cell.high .matrix-label{color:var(--red);}
+  .matrix-cell.medium .matrix-label{color:var(--amber);}
+  .matrix-cell.low .matrix-label{color:var(--green);}
+  .matrix-cell.high .dot2{background:var(--red);}
+  .matrix-cell.medium .dot2{background:var(--amber);}
+  .matrix-cell.low .dot2{background:var(--green);}
+  .matrix-num{font-size:30px;font-weight:700;margin-bottom:6px;}
+  .matrix-desc{font-size:12px;color:var(--text-2);line-height:1.4;}
+
+  .notif-title{font-size:12px;font-weight:700;color:var(--red);display:flex;align-items:center;gap:6px;margin-bottom:16px;}
+  .notif-title .dot3{width:7px;height:7px;border-radius:50%;background:var(--red);}
+  .notif-item{display:flex;gap:10px;padding:12px 0;border-top:1px solid var(--border);}
+  .notif-item:first-of-type{border-top:none;}
+  .notif-ico{width:26px;height:26px;border-radius:6px;background:var(--red-bg);color:var(--red);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:13px;}
+  .notif-name{font-size:13.5px;font-weight:600;}
+  .notif-sub{font-size:12px;color:var(--text-2);}
+  .notif-date{font-size:12px;color:var(--red);font-weight:600;}
+
+  .registry{padding:22px 24px 8px;margin-bottom:24px;}
+  .reg-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;margin-bottom:18px;}
+  .reg-head h2{font-size:19px;margin:0 0 4px;}
+  .reg-head p{margin:0;font-size:13px;color:var(--text-2);max-width:360px;}
+  .reg-controls{display:flex;gap:10px;}
+  .reg-search,.reg-select{border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;color:var(--text-2);background:#fff;}
+  table{width:100%;border-collapse:collapse;}
+  thead th{text-align:left;font-size:11px;color:var(--text-3);font-weight:700;letter-spacing:.03em;padding:10px 8px;border-bottom:1px solid var(--border);}
+  tbody td{padding:16px 8px;border-bottom:1px solid var(--border);font-size:13.5px;vertical-align:middle;}
+  tbody tr:hover{background:#fafbfd;}
+  .sup-name{font-weight:600;}
+  .sup-loc{font-size:12px;color:var(--text-2);}
+  .pill{display:inline-block;padding:4px 10px;border-radius:20px;font-size:11.5px;font-weight:700;}
+  .pill.low{background:var(--green-bg);color:var(--green);}
+  .pill.medium{background:var(--amber-bg);color:var(--amber);}
+  .pill.high{background:var(--red-bg);color:var(--red);}
+  .score-green{color:var(--green);font-weight:700;}
+  .queries-link{color:var(--blue);font-weight:700;}
+  .verify-btn{border:1px solid var(--border);background:#fff;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:600;}
+
+  /* ---------- CREATE QUERY ---------- */
+  .cq-grid{display:grid;grid-template-columns:340px 1fr;gap:16px;}
+  .cq-left > .card{padding:20px;margin-bottom:16px;}
+  .field-label{font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--text-2);margin-bottom:8px;}
+  .select-box{border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;position:relative;cursor:pointer;background:#fff;}
+  .select-dropdown{position:absolute;top:calc(100% + 4px);left:0;right:0;background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(20,20,30,.12);z-index:20;overflow:hidden;display:none;}
+  .select-dropdown.open{display:block;}
+  .select-dropdown-item{padding:10px 14px;font-size:13.5px;font-weight:600;}
+  .select-dropdown-item:hover{background:#f4f6f9;}
+  .supplier-mini{display:flex;gap:12px;align-items:flex-start;margin:16px 0;}
+  .supplier-icon{width:38px;height:38px;border-radius:8px;background:#eef0f4;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .supplier-mini-name{font-weight:700;font-size:14px;}
+  .supplier-mini-cat{font-size:12.5px;color:var(--text-2);}
+  .stat-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+  .stat-box{background:#f7f8fa;border-radius:8px;padding:10px 12px;}
+  .stat-label{font-size:10.5px;color:var(--text-3);font-weight:700;margin-bottom:4px;}
+  .stat-value{font-size:16px;font-weight:700;}
+  .contact-row{font-size:13px;color:var(--text-2);display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .template-item{border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:10px;cursor:pointer;}
+  .template-item:hover{border-color:var(--blue);background:var(--blue-tint);}
+  .template-item .t-title{font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center;margin-bottom:3px;}
+  .template-item .t-sub{font-size:12px;color:var(--text-2);}
+  .smart-title{font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center;color:var(--blue);margin-bottom:6px;}
+  .smart-sub{font-size:12.5px;color:var(--text-2);margin-bottom:14px;}
+
+  .cq-form{padding:24px 26px;}
+  .cq-form h2{font-size:17px;margin:0 0 20px;}
+  .form-group{margin-bottom:18px;}
+  .form-group label{display:block;font-size:11px;font-weight:700;letter-spacing:.03em;color:var(--text-2);margin-bottom:7px;}
+  .form-group label .req{color:var(--red);}
+  .form-input,.form-select,.form-textarea{width:100%;border:1px solid var(--border);border-radius:8px;padding:11px 13px;font-size:13.5px;font-family:inherit;color:var(--text);}
+  .form-textarea{resize:vertical;min-height:110px;line-height:1.6;}
+  .form-row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .dropzone{border:1.5px dashed var(--border);border-radius:10px;padding:34px 20px;text-align:center;}
+  .dropzone-icon{width:44px;height:44px;border-radius:50%;background:#f0f2f5;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:18px;color:var(--text-2);}
+  .dropzone-title{font-weight:700;font-size:14px;margin-bottom:4px;}
+  .dropzone-sub{font-size:12px;color:var(--text-3);margin-bottom:14px;}
+  .form-footer{display:flex;justify-content:flex-end;gap:14px;align-items:center;padding-top:20px;border-top:1px solid var(--border);margin-top:8px;}
+
+  /* ---------- TRACKING ---------- */
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 22px;}
+  .tab{padding:8px 14px;border-radius:20px;font-size:13px;font-weight:600;background:#eef0f4;color:var(--text-2);display:flex;align-items:center;gap:6px;}
+  .tab.active{background:var(--blue);color:#fff;}
+  .tab .cnt{background:rgba(0,0,0,.1);padding:1px 7px;border-radius:10px;font-size:11px;}
+  .tab.active .cnt{background:rgba(255,255,255,.25);}
+  .catfilter{margin-bottom:8px;font-size:12px;color:var(--text-2);display:flex;gap:8px;align-items:center;}
+
+  .q-card{padding:22px 24px;margin-bottom:16px;cursor:pointer;}
+  .q-card:hover{border-color:#c9ced8;}
+  .q-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+  .q-tags{display:flex;gap:8px;align-items:center;}
+  .tag{font-size:10.5px;font-weight:700;letter-spacing:.02em;padding:4px 9px;border-radius:5px;background:#eef0f4;color:var(--text-2);}
+  .tag.crit{background:var(--red-bg);color:var(--red);}
+  .tag.high{background:var(--amber-bg);color:var(--amber);}
+  .tag.med{background:#e8ecfb;color:#4a5cc4;}
+  .tag.low{background:#eef0f4;color:var(--text-2);}
+  .sla{text-align:right;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:var(--text-3);}
+  .sla .sla-val{font-size:13px;margin-top:2px;}
+  .sla.overdue .sla-val{color:var(--red);}
+  .sla.upcoming .sla-val{color:var(--green);}
+  .q-title{font-size:17px;font-weight:700;margin-bottom:6px;}
+  .q-supplier{font-size:13px;color:var(--text-2);margin-bottom:10px;}
+  .q-supplier b{color:var(--text);}
+  .q-desc{font-size:13.5px;color:var(--text-2);line-height:1.55;margin-bottom:20px;}
+  .timeline-label{font-size:10.5px;font-weight:700;color:var(--text-3);letter-spacing:.03em;margin-bottom:14px;}
+  .timeline{display:flex;align-items:center;}
+  .t-step{display:flex;flex-direction:column;align-items:center;position:relative;flex-shrink:0;}
+  .t-node{width:11px;height:11px;border-radius:50%;background:#d7dbe3;}
+  .t-node.done{background:var(--blue);}
+  .t-node.current{background:var(--blue);box-shadow:0 0 0 4px var(--blue-tint);}
+  .t-line{flex:1;height:2px;background:#e5e8ee;}
+  .t-line.done{background:var(--blue);}
+  .t-name{font-size:11px;color:var(--text-3);margin-top:8px;white-space:nowrap;}
+  .t-name.active{color:var(--blue);font-weight:700;}
+  .q-foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text-3);}
+  .q-foot a{color:var(--blue);font-weight:700;}
+
+  /* ---------- QUERY DETAILS ---------- */
+  .qd-head{display:flex;align-items:center;gap:14px;margin-bottom:6px;}
+  .back-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .status-pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;}
+  .status-pill.review{background:var(--amber-bg);color:var(--amber);}
+  .status-pill.responded{background:var(--amber-bg);color:var(--amber);}
+  .status-pill.awaiting{background:var(--amber-bg);color:var(--amber);}
+  .status-pill.submitted{background:#eef0f4;color:var(--text-2);}
+  .status-pill.resolved{background:var(--green-bg);color:var(--green);}
+  .qd-title{font-size:24px;font-weight:700;margin:10px 0 20px;}
+  .action-bar{display:flex;gap:12px;margin-bottom:22px;}
+  .btn-danger-outline{background:#fff;border:1px solid var(--red-bg);color:var(--red);}
+  .btn-warn-outline{background:#fff;border:1px solid var(--amber);color:var(--amber);}
+  .btn-neutral-outline{background:#fff;border:1px solid var(--border);color:var(--text-2);}
+  .btn-resolve{background:var(--green);color:#fff;}
+
+  .qd-grid{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:start;}
+  .qd-left .card{padding:20px;margin-bottom:16px;}
+  .qd-sup-name{font-weight:700;font-size:15px;}
+  .qd-sup-cat{font-size:12.5px;color:var(--text-2);}
+  .qd-sup-loc{font-size:11.5px;color:var(--text-3);}
+  .qd-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;}
+  .qd-stat{background:#f7f8fa;border-radius:8px;padding:10px 12px;}
+  .qd-stat-label{font-size:10px;color:var(--text-3);font-weight:700;margin-bottom:4px;}
+  .qd-stat-val{font-size:15px;font-weight:700;}
+  .qd-tracker{padding:14px 0;border-top:1px solid var(--border);}
+  .qd-tracker:first-of-type{border-top:none;padding-top:0;}
+  .tr-name{font-size:13px;font-weight:700;display:flex;justify-content:space-between;align-items:center;}
+  .tr-date{font-size:11.5px;color:var(--text-3);margin-top:4px;}
+  .exp-pill{font-size:10px;font-weight:700;padding:3px 8px;border-radius:5px;}
+  .exp-pill.expired{background:var(--red-bg);color:var(--red);}
+  .exp-pill.valid{background:var(--green-bg);color:var(--green);}
+  .exp-pill.near{background:var(--amber-bg);color:var(--amber);}
+
+  .thread-card{padding:22px 24px;}
+  .thread-head{display:flex;justify-content:space-between;margin-bottom:18px;}
+  .thread-title{font-size:12px;font-weight:700;color:var(--text-2);letter-spacing:.02em;}
+  .thread-sub{font-size:12px;color:var(--text-3);margin-top:3px;}
+  .thread-count{font-size:12px;color:var(--text-3);}
+  .attach-row{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#f7f8fa;border-radius:8px;font-size:13px;font-weight:600;margin-bottom:18px;}
+  .msg{max-width:80%;margin-bottom:18px;}
+  .msg.staff{margin-left:auto;}
+  .msg-author{font-size:12.5px;font-weight:700;margin-bottom:6px;display:flex;justify-content:space-between;}
+  .msg-author.staff{color:var(--green);}
+  .msg-time{color:var(--text-3);font-weight:400;margin-left:8px;}
+  .bubble{border-radius:10px;padding:14px 16px;font-size:13.5px;line-height:1.6;}
+  .bubble.staff{background:var(--navy);color:#eef1f8;}
+  .bubble.supplier{background:#f2f4f7;color:var(--text);}
+  .msg-file{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.15);}
+  .bubble.supplier .msg-file{border-top:1px solid var(--border);}
+  .msg-file-label{font-size:10.5px;font-weight:700;letter-spacing:.02em;opacity:.7;margin-bottom:6px;}
+  .msg-file-chip{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.08);padding:8px 12px;border-radius:7px;font-size:12.5px;font-weight:600;}
+  .bubble.supplier .msg-file-chip{background:#fff;border:1px solid var(--border);}
+  .reply-box{margin-top:8px;}
+  .reply-input{width:100%;border:1px solid var(--border);border-radius:10px;padding:14px 16px;font-size:13.5px;font-family:inherit;min-height:80px;resize:vertical;}
+  .reply-foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px;}
+  .attach-field{border:1px solid var(--border);border-radius:8px;padding:9px 12px;font-size:12.5px;color:var(--text-3);flex:1;}
+
+  .icon{display:inline-flex;}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#d7dbe3;border-radius:6px;}
+  @media(max-width:1100px){
+    .kpi-grid{grid-template-columns:repeat(2,1fr);}
+    .mid-grid{grid-template-columns:1fr;}
+    .cq-grid{grid-template-columns:1fr;}
+    .qd-grid{grid-template-columns:1fr;}
+    .form-row3{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🛡️</div>
+      <div>
+        <div class="brand-title">SFS</div>
+        <div class="brand-sub">Quality Assurance</div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="nav-item active"><span>▦</span> Dashboard</div>
+    </div>
+    <div class="sidebar-foot">
+      <div class="dot"></div>
+      <div>
+        <div class="foot-title">Global Quality Ops</div>
+        <div class="foot-sub">ENTERPRISE TIER</div>
+      </div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <div class="search">🔍 Search suppliers, audits or compliance status...</div>
+      <div class="top-actions">
+        <div class="icon-btn">🔔<span class="badge-dot"></span></div>
+        <div class="icon-btn">❓</div>
+        <div class="user">
+          <div>
+            <div class="user-name">Sam</div>
+            <div class="user-role">Compliance Lead</div>
+          </div>
+          <div class="avatar"></div>
+        </div>
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+
+<script>
+/* ---------------- DATA MODEL ---------------- */
+const suppliers = {
+  apex:      {id:'apex', name:'Apex Dairy Co.', category:'Dairy and Eggs', location:'Wisconsin, USA', score:96, risk:'Low', haccp:'Compliant', contact:'sjenkins@apexdairy.com', specialist:'Sarah Jenkins', since:2019, lastAudit:'2026-04-12', queries:1,
+    trackers:[{name:'SQF Food Safety Certificate',status:'valid',date:'2027-02-15'},{name:'HACCP Verification Plan',status:'valid',date:'2026-11-30'},{name:'GFSI Audit Report',status:'valid',date:'2026-04-12'}]},
+  brimstone: {id:'brimstone', name:'Brimstone Seafoods Ltd.', category:'Seafood and Fish', location:'Nova Scotia, Canada', score:64, risk:'High', haccp:'Pending Review', contact:'mchang@brimstoneseafoods.com', specialist:'Michael Chang', since:2021, lastAudit:'2026-02-18', queries:3,
+    trackers:[{name:'BRCGS Food Safety',status:'expired',date:'2026-04-10'},{name:'HACCP Pathogen Controls',status:'expired',date:'2026-05-01'},{name:'Silliker Audit Certificate',status:'valid',date:'2026-12-20'}]},
+  cascade:   {id:'cascade', name:'Cascade Flour Mills', category:'Grains and Flour', location:'Oregon, USA', score:83, risk:'Medium', haccp:'Pending Review', contact:'d.ross@cascadeflour.com', specialist:'David Ross', since:2017, lastAudit:'2025-11-05', queries:1,
+    trackers:[{name:'IFS Food Certificate',status:'near',date:'2026-06-30'},{name:'HACCP Processing Controls',status:'valid',date:'2026-09-12'}]},
+  delta:     {id:'delta', name:'Delta Packaging Solutions', category:'Packaging Materials', location:'Ohio, USA', score:95, risk:'Low', haccp:'Compliant', contact:'h.carter@deltapack.com', specialist:'Harold Carter', since:2020, lastAudit:'2026-03-24', queries:0,
+    trackers:[{name:'ISO 22000 Certificate',status:'valid',date:'2026-10-01'},{name:'Packaging Migration Test',status:'valid',date:'2026-08-15'}]},
+  evergreen: {id:'evergreen', name:'Evergreen Organic Farms', category:'Produce and Vegetables', location:'California, USA', score:75, risk:'Medium', haccp:'Expired', contact:'rgreen@evergreenorganics.com', specialist:'Robert Green', since:2018, lastAudit:'2025-08-14', queries:2,
+    trackers:[{name:'USDA Organic Certificate',status:'expired',date:'2026-05-15'},{name:'PRIMUS GFS Audit',status:'near',date:'2026-07-22'},{name:'HACCP Post-Harvest Plan',status:'expired',date:'2026-05-15'}]},
+};
+
+const templates = [
+  {title:'GFSI/BRCGS Document Renewal', sub:'Mandatory Auditing Certificate Renewal Request', category:'HACCP Plan Update', priority:'Medium',
+    narrative:'Based on our centralized database, your global GFSI/BRCGS Food Safety Certificate has expired or is nearing its expiration. Active food safety protocol mandates that a renewed, official certificate copy or registrar validation letter must be registered on file to prevent raw hold queues.'},
+  {title:'Pathogen Analysis Record Log', sub:'Incomplete Microbiological Pathogen Assay Outcomes', category:'Lab Analysis Report', priority:'Critical',
+    narrative:'Our routine QA review identified incomplete pathogen testing logs. Batch samples were marked as "pending" but never updated with final lab results. Food safety SLA requires clearance papers to be logged within 48 hours of intake.'},
+  {title:'HACCP Plan Validation Signatures', sub:'Missing Executed Signatures on Revised HACCP Flowchart', category:'HACCP Plan Update', priority:'Low',
+    narrative:'The annual HACCP Plan Review summary was uploaded without the signatures of the HACCP team coordinator. Standard FDA compliance requires signed approval blocks on root documentation.'},
+];
+
+const queries = [
+  { id:'QRY-2026-01', title:'Pathogen Control Log Incompletion (Listeria Spp)', supplierId:'brimstone', category:'LAB ANALYSIS REPORT', priority:'crit', priorityLabel:'CRITICAL PRIORITY',
+    desc:'During our routine QA review of the raw fish receipt logs from May 10th to May 15th, 2026, we noticed that the pathogen testing logs for Listeria spp. were incomplete. Six batch samples were marked as "pending" but never updated with final lab results.',
+    sla:'OVERDUE', slaState:'overdue', stage:3, statuses:['open','highPriority','overdue'], lastActivity:'2026-05-24', attachments:1,
+    attachInitial:'Raw_Receipts_Path...(242 KB)',
+    thread:[
+      {author:'Amanda Blake (Lead QA Manager)', staff:true, time:'03:35 PM', text:'Thank you for the update, Michael. Please understand that under our Food Safety SLA, critical pathogen clearance papers must be logged within 48 hours of intake. These batches remain on quarantine status at our plant. If you do not provide the official lab paperwork by May 22nd, we will have to issue an official Non-Conformance Notice.'},
+      {author:'Michael Chang (Brimstone Quality Group)', staff:false, time:'10:15 PM', text:'Understood. We have received the expedited reports for batches BS-0988 through BS-0991. I am uploading the partial report right now, and the remaining two should arrive by tomorrow morning.', file:'Vanguard_Labs_Expedite... (1.2 MB)'},
+    ]},
+  { id:'QRY-2026-02', title:'BRCGS Audit Certificate Renewal Document Request', supplierId:'brimstone', category:'CERTIFICATE RENEWAL', priority:'high', priorityLabel:'HIGH PRIORITY',
+    desc:'The Brimstone Seafoods BRCGS certificate expired on April 10, 2026. A current GFSI-benchmarked audit certification is mandatory to maintain a new valid certificate or an official confirmation letter from your auditing body explaining the delay and scheduled audit date.',
+    sla:'DUE 2026-05-26', slaState:'upcoming', stage:4, statuses:['open','highPriority'], lastActivity:'2026-05-25', attachments:0,
+    thread:[
+      {author:null, staff:false, time:'', text:null, file:'BRCGS_Audit_Summary_...(410 KB)', bare:true},
+      {author:'Marcus Vance (Compliance Auditor)', staff:true, time:'03:00 PM', text:'Excellent, thank you. The Audit Summary letter satisfies compliance in the interim, placing you on "Pending Review" status. Once you receive the final official certificate from BRCGS, please supply it here to resolve this query.'},
+      {author:'Michael Chang (Brimstone Quality Group)', staff:false, time:'07:40 PM', text:'Hi Marcus, we finally received the official digital certificate file from BRCGS today. Please see the attached PDF for your records! We hope this fully resolves the clearance query and moves us back to fully compliant.', file:'BRCGS_Certificate_Rene...(2.1 MB)'},
+    ]},
+  { id:'QRY-2026-03', title:'HACCP Flow Diagram Clarification (Sifting Step)', supplierId:'cascade', category:'HACCP PLAN UPDATE', priority:'med', priorityLabel:'MEDIUM PRIORITY',
+    desc:'During our review of the Cascade Flour Mills updated HACCP Flow Diagram (v3.2), we noted that the sifting and metal detection step does not explicitly document the critical control point criteria. We need to verify the mesh sizing tolerances and the metal detector calibration intervals used for foreign material separation.',
+    sla:'DUE 2026-06-03', slaState:'upcoming', stage:1, statuses:['open','awaitingSupplier'], lastActivity:'2026-05-22', attachments:1,
+    attachInitial:'Cascade_HACCP_Fl...(1.8 MB)',
+    thread:[
+      {author:'Amanda Blake (Lead QA Manager)', staff:true, time:'08:10 PM', text:'Hi David, thanks for uploading the V3.2 flow diagram. On Page 4, the magnet/sifting stage is marked, but the specific validation standards for CCP-2 are omitted. Could you clarify: 1) What is the mesh screen threshold size? 2) How often is the inline metal detector unit validated using test wands?'},
+      {author:'David Ross (Cascade Flour Quality Unit)', staff:false, time:'03:45 PM', text:'Hi Amanda. Let me check with our production engineering staff. We validate testing wands (1.5mm Fe, 2.0mm Non-Fe, 2.5mm SS) every 4 hours, and the sifter mesh is inspected and logged at start/end of each shift. I will gather the technical datasheet and upload it for you shortly.'},
+    ]},
+  { id:'QRY-2026-04', title:'Post-Harvest Water Quality Validation Certificate', supplierId:'evergreen', category:'LAB ANALYSIS REPORT', priority:'high', priorityLabel:'HIGH PRIORITY',
+    desc:'Water quality validations for post-harvest vegetable washing must show standard microbiological assays (coliform and E. coli counts) complying with the current threshold. The validation on file expired on May 15, 2026.',
+    sla:'DUE 2026-05-31', slaState:'upcoming', stage:1, statuses:['open','highPriority'], lastActivity:'2026-05-24', attachments:0,
+    thread:[
+      {author:'Amanda Blake (Lead QA Manager)', staff:true, time:'04:30 PM', text:'Robert, please submit your semi-annual microbiological validation for the processing and wash water. Our records show the last report (ID: WH-9811) expired on May 15th.'},
+    ]},
+  { id:'QRY-2026-05', title:'HACCP Plan Validation Signature Missing', supplierId:'apex', category:'HACCP PLAN UPDATE', priority:'low', priorityLabel:'LOW PRIORITY',
+    desc:'The annual HACCP Plan Review summary for Apex Dairy Co (certified 2026) was uploaded without the signatures of the HACCP team coordinator. Standard FDA compliance requires signed approval blocks on root documentation.',
+    sla:'DUE 2026-05-24', slaState:'upcoming', stage:5, statuses:['resolved','awaitingSupplier'], lastActivity:'2026-05-13', attachments:1,
+    attachInitial:'Apex_HACCP_Unsig...(3.4 MB)',
+    thread:[
+      {author:'Marcus Vance (Compliance Auditor)', staff:true, time:'', text:'Hi Sarah, the HACCP review document uploaded last week is missing the coordinator approval signatures. Could you check and upload the finalized, signed page 18?'},
+      {author:'Sarah Jenkins (Apex Quality Control)', staff:false, time:'04:45 PM', text:'Hello Marcus, absolute apologies. It looks like the unsigned local word-processor draft was exported. Here is the fully executed physical sign-off page sheet signed by our Director of QA and Operations VP.', file:'Apex_HACCP_Executed_...(512 KB)'},
+      {author:'Marcus Vance (Compliance Auditor)', staff:true, time:'08:15 PM', text:'Wonderful! Finalized signatures are correct. I have attached this signed sheet to the master document in our registry. I am closing this query as resolved. Thank you Sarah.'},
+    ]},
+];
+
+const stageNames = ['Submitted','Acknowledged','Under Review','Supplier Responded','Resolved'];
+
+/* ---------------- STATE ---------------- */
+let state = { view:'dashboard', matrixFilter:null, cqSupplierId:'apex', trackTab:'all', activeQueryId:null };
+const $ = sel => document.querySelector(sel);
+const content = $('#content');
+
+function riskClass(r){ return r.toLowerCase(); }
+function fmtIcon(sym){ return sym; }
+
+/* ---------------- RENDER: DASHBOARD ---------------- */
+function renderDashboard(){
+  const list = Object.values(suppliers);
+  const filtered = state.matrixFilter ? list.filter(s=>s.risk===state.matrixFilter) : list;
+  const counts = { High: list.filter(s=>s.risk==='High').length, Medium: list.filter(s=>s.risk==='Medium').length, Low: list.filter(s=>s.risk==='Low').length };
+
+  content.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>Hi Sam</h1>
+        <p>Real-time safety risk assessment and supplier monitoring.</p>
+      </div>
+      <button class="btn btn-primary" onclick="goCreateQuery('apex')">+ Create new Queries</button>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-top"><span class="kpi-label">COMPLIANCE RATE</span><span class="kpi-icon" style="background:var(--green-bg);color:var(--green)">✓</span></div>
+        <div class="kpi-value">40%</div>
+        <div class="kpi-note">Met ISO/HACCP baseline standards</div>
+        <div class="kpi-bar"><div style="width:40%"></div></div>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-top"><span class="kpi-label">OPEN QUERIES</span><span class="kpi-icon" style="background:var(--blue-tint);color:var(--blue)">🛡</span></div>
+        <div class="kpi-value">${queries.filter(q=>q.statuses.includes('open')).length}</div>
+        <div class="kpi-note">Pending response or action</div>
+        <a class="kpi-link" onclick="goTracking('all')">View active tracker list →</a>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-top"><span class="kpi-label">CRITICAL ALARMS</span><span class="kpi-icon" style="background:var(--amber-bg);color:var(--amber)">!</span></div>
+        <div class="kpi-value">4</div>
+        <div class="kpi-note">Expired supplier certifications</div>
+        <span class="alarm-chip">Brimstone Seafoods Ltd. – Expired</span>
+        <span class="alarm-chip">Brimstone Seafoods Ltd. – Expired</span>
+      </div>
+      <div class="card kpi-card">
+        <div class="kpi-top"><span class="kpi-label">HIGH RISK VENDORS</span><span class="kpi-icon" style="background:var(--red-bg);color:var(--red)">⚠</span></div>
+        <div class="kpi-value">${counts.High}</div>
+        <div class="kpi-note">Action required immediately</div>
+        <div class="kpi-note" style="margin-top:8px;color:var(--text-3)">Filtered primarily on HACCP failure logs</div>
+      </div>
+    </div>
+
+    <div class="mid-grid">
+      <div class="card panel">
+        <div class="panel-title">SUPPLIER COMPLIANCE MAPPING MATRIX</div>
+        <div class="panel-sub">Click cells to filter list below by supplier risk classification</div>
+        <div class="matrix">
+          <div class="matrix-cell high ${state.matrixFilter==='High'?'selected':''}" onclick="setMatrixFilter('High')">
+            <div class="matrix-label"><span class="dot2"></span>HIGH RISK TIERS</div>
+            <div class="matrix-num">${counts.High}</div>
+            <div class="matrix-desc">Critical failures &amp; expired certifications.</div>
+          </div>
+          <div class="matrix-cell medium ${state.matrixFilter==='Medium'?'selected':''}" onclick="setMatrixFilter('Medium')">
+            <div class="matrix-label"><span class="dot2"></span>MEDIUM RISK TIERS</div>
+            <div class="matrix-num">${counts.Medium}</div>
+            <div class="matrix-desc">Pending audit validations &amp; near-expiries.</div>
+          </div>
+          <div class="matrix-cell low ${state.matrixFilter==='Low'?'selected':''}" onclick="setMatrixFilter('Low')">
+            <div class="matrix-label"><span class="dot2"></span>LOW RISK TIERS</div>
+            <div class="matrix-num">${counts.Low}</div>
+            <div class="matrix-desc">100% compliant audits logged.</div>
+          </div>
+        </div>
+      </div>
+      <div class="card panel">
+        <div class="notif-title"><span class="dot3"></span>EXPIRED DOCUMENT NOTIFICATIONS</div>
+        <div class="notif-item">
+          <div class="notif-ico">⚠</div>
+          <div style="flex:1">
+            <div class="notif-name">Brimstone Seafoods Ltd.</div>
+            <div class="notif-sub">BRCGS Food Safety</div>
+          </div>
+          <div class="notif-date">Expired: 2026-04-10</div>
+        </div>
+        <div class="notif-item">
+          <div class="notif-ico">⚠</div>
+          <div style="flex:1">
+            <div class="notif-name">Brimstone Seafoods Ltd.</div>
+            <div class="notif-sub">HACCP Pathogen Controls</div>
+          </div>
+          <div class="notif-date">Expired: 2026-05-01</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card registry">
+      <div class="reg-head">
+        <div>
+          <h2>Active Supplier Compliance Registry</h2>
+          <p>A detailed compliance list of all tracked raw material partners.</p>
+        </div>
+        <div class="reg-controls">
+          <input class="reg-search" placeholder="🔍 Search suppliers, categories...">
+          <select class="reg-select"><option>All Risks</option></select>
+          <select class="reg-select"><option>All statuses</option></select>
+        </div>
+      </div>
+      <table>
+        <thead><tr><th>SUPPLIER</th><th>RISK TIER</th><th>HACCP STATUS</th><th>SCORE</th><th>LAST AUDITS</th><th>QUERIES</th><th></th></tr></thead>
+        <tbody>
+          ${filtered.map(s=>`
+            <tr>
+              <td><div class="sup-name">${s.name}</div><div class="sup-loc">${s.location}</div></td>
+              <td><span class="pill ${riskClass(s.risk)}">${s.risk}</span></td>
+              <td><span class="pill ${s.haccp==='Compliant'?'low':(s.haccp==='Expired'?'high':'medium')}">${s.haccp}</span></td>
+              <td class="score-green">${s.score}/100</td>
+              <td>${s.lastAudit}</td>
+              <td class="queries-link">${s.queries}</td>
+              <td><button class="verify-btn" onclick="goCreateQuery('${s.id}')">Verify Record</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function setMatrixFilter(r){ state.matrixFilter = state.matrixFilter===r ? null : r; renderDashboard(); }
+
+/* ---------------- RENDER: CREATE QUERY ---------------- */
+let cqDropdownOpen = false;
+let cqForm = { title:'', category:'HACCP Plan Update', priority:'Medium', sla:'15-06-2026', narrative:'' };
+
+function renderCreateQuery(){
+  const s = suppliers[state.cqSupplierId];
+  content.innerHTML = `
+    <div class="crumbs"><a onclick="goDashboard()">Dashboard</a><span class="sep">/</span><span class="current">Create Compliance Query</span></div>
+    <div class="cq-grid">
+      <div class="cq-left">
+        <div class="card">
+          <div class="field-label">RECIPIENT SUPPLIER</div>
+          <div class="select-box" onclick="toggleCqDropdown(event)">
+            <span>${s.name}</span><span>▾</span>
+            <div class="select-dropdown ${cqDropdownOpen?'open':''}" id="cqDropdown">
+              ${Object.values(suppliers).map(sp=>`<div class="select-dropdown-item" onclick="pickCqSupplier(event,'${sp.id}')">${sp.name}</div>`).join('')}
+            </div>
+          </div>
+          <div class="supplier-mini">
+            <div class="supplier-icon">🏢</div>
+            <div><div class="supplier-mini-name">${s.name}</div><div class="supplier-mini-cat">${s.category}</div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-box"><div class="stat-label">SCORE</div><div class="stat-value" style="color:var(--green)">${s.score}/100</div></div>
+            <div class="stat-box"><div class="stat-label">RISK STATUS</div><div class="stat-value" style="color:${s.risk==='High'?'var(--red)':s.risk==='Medium'?'var(--amber)':'var(--green)'}">${s.risk}</div></div>
+          </div>
+          <div class="contact-row">✉ ${s.contact}</div>
+          <div class="contact-row">◎ HACCP: ${s.haccp}</div>
+        </div>
+        <div class="card">
+          <div class="smart-title">⚡ SAAS SMART TEMPLATES</div>
+          <div class="smart-sub">Click a template below to auto-complete the form fields with pre-audited standards:</div>
+          ${templates.map((t,i)=>`
+            <div class="template-item" onclick="applyTemplate(${i})">
+              <div class="t-title">🔖 ${t.title}</div>
+              <div class="t-sub">${t.sub}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="card cq-form">
+        <h2>Query Configuration</h2>
+        <div class="form-group">
+          <label>QUERY TITLE <span class="req">*</span></label>
+          <input class="form-input" id="cqTitle" placeholder="eg: Mandatory Auditing Certificate Renewal Request" value="${cqForm.title}">
+        </div>
+        <div class="form-row3">
+          <div class="form-group"><label>CATEGORY TYPE</label>
+            <select class="form-select" id="cqCategory">
+              ${['HACCP Plan Update','Lab Analysis Report','Certificate Renewal'].map(c=>`<option ${cqForm.category===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group"><label>PRIORITY INDICATOR</label>
+            <select class="form-select" id="cqPriority">
+              ${['Low','Medium','High','Critical'].map(c=>`<option ${cqForm.priority===c?'selected':''}>${c}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group"><label>SLA DUE DATE</label>
+            <input class="form-input" id="cqSla" value="${cqForm.sla}">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>QUERY DETAIL / COMMUNICATION NARRATIVE</label>
+          <textarea class="form-textarea" id="cqNarrative" placeholder="Describe the compliance issue in detail...">${cqForm.narrative}</textarea>
+        </div>
+        <div class="form-group">
+          <label>REFERENCE ATTACHMENTS (FDA, SQF, AUDITS ETC.)</label>
+          <div class="dropzone">
+            <div class="dropzone-icon">⇧</div>
+            <div class="dropzone-title">Drag &amp; drop files here, or click to browse</div>
+            <div class="dropzone-sub">Accepts PDF, XLSX, DOCX up to 10MB</div>
+            <button class="btn btn-outline">Choose Files</button>
+          </div>
+        </div>
+        <div class="form-footer">
+          <button class="btn btn-ghost" onclick="goDashboard()">Close Without Posting</button>
+          <button class="btn btn-primary" onclick="postQuery()">Post and File Query</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function toggleCqDropdown(e){ e.stopPropagation(); cqDropdownOpen=!cqDropdownOpen; renderCreateQuery(); }
+function pickCqSupplier(e,id){ e.stopPropagation(); state.cqSupplierId=id; cqDropdownOpen=false; renderCreateQuery(); }
+function applyTemplate(i){
+  const t = templates[i];
+  cqForm.title = t.sub; cqForm.category = t.category; cqForm.priority = t.priority; cqForm.narrative = t.narrative;
+  renderCreateQuery();
+}
+function postQuery(){ goTracking('all'); }
+function goCreateQuery(supplierId){ state.view='create'; state.cqSupplierId=supplierId; cqDropdownOpen=false; render(); }
+
+/* ---------------- RENDER: TRACKING ---------------- */
+const tabDefs = [
+  {key:'all', label:'All'},
+  {key:'open', label:'Open'},
+  {key:'highPriority', label:'High Priority'},
+  {key:'awaitingSupplier', label:'Awaiting Supplier'},
+  {key:'overdue', label:'Overdue'},
+  {key:'resolved', label:'Resolved'},
+];
+function tabCount(key){
+  if(key==='all') return queries.length;
+  return queries.filter(q=>q.statuses.includes(key)).length;
+}
+function renderTracking(){
+  const activeTab = state.trackTab;
+  const list = activeTab==='all' ? queries : queries.filter(q=>q.statuses.includes(activeTab));
+  content.innerHTML = `
+    <div class="crumbs"><a onclick="goDashboard()">Dashboard</a><span class="sep">/</span><a onclick="goCreateQuery('apex')">Create Compliance Query</a><span class="sep">/</span><span class="current">Query Tracking</span></div>
+    <div class="page-head">
+      <div><h1>Compliance Queries SLA Hub</h1><p>Track corrective action steps, communication timelines, and resolution SLAs.</p></div>
+      <button class="btn btn-primary" onclick="goCreateQuery('apex')">Raise Query</button>
+    </div>
+    <div class="catfilter"><span style="font-weight:700;color:var(--text-2)">DOCUMENT CLASS:</span> <span class="select-box" style="display:inline-flex;padding:7px 12px;">All Categories ▾</span></div>
+    <div class="tabs">
+      ${tabDefs.map(t=>`<div class="tab ${activeTab===t.key?'active':''}" onclick="setTrackTab('${t.key}')">${t.label}<span class="cnt">${tabCount(t.key)}</span></div>`).join('')}
+    </div>
+    ${list.map(q=>renderQueryCard(q)).join('')}
+  `;
+}
+function renderQueryCard(q){
+  const tagClass = q.priority==='crit'?'crit':q.priority==='high'?'high':q.priority==='med'?'med':'low';
+  return `
+    <div class="card q-card" onclick="goQueryDetails('${q.id}')">
+      <div class="q-top">
+        <div class="q-tags">
+          <span class="tag">${q.category}</span>
+          <span class="tag ${tagClass}">${q.priorityLabel}</span>
+        </div>
+        <div class="sla ${q.slaState}"><div>SLA TARGET</div><div class="sla-val">${q.sla}</div></div>
+      </div>
+      <div class="q-title">${q.title}</div>
+      <div class="q-supplier">Supplier: <b>${suppliers[q.supplierId].name}</b></div>
+      <div class="q-desc">${q.desc}</div>
+      <div class="timeline-label">AUDIT RESOLUTION TIMELINE</div>
+      <div class="timeline">
+        ${stageNames.map((name,i)=>{
+          const idx=i+1;
+          const done = idx < q.stage;
+          const current = idx === q.stage;
+          return `
+            <div class="t-step">
+              <div class="t-node ${done?'done':''} ${current?'current':''}"></div>
+              <div class="t-name ${current?'active':''}">${name}</div>
+            </div>
+            ${i<4?`<div class="t-line ${idx<q.stage?'done':''}"></div>`:''}
+          `;
+        }).join('')}
+      </div>
+      <div class="q-foot">
+        <span>Last Activity: ${q.lastActivity} · ${q.attachments} attachments</span>
+        <a>Open resolution workspace →</a>
+      </div>
+    </div>
+  `;
+}
+function setTrackTab(key){ state.trackTab=key; renderTracking(); }
+function goTracking(tab){ state.view='tracking'; state.trackTab=tab||'all'; render(); }
+
+/* ---------------- RENDER: QUERY DETAILS ---------------- */
+let replyDraft = '';
+function renderDetails(){
+  const q = queries.find(x=>x.id===state.activeQueryId);
+  const s = suppliers[q.supplierId];
+  const statusLabelMap = {1:'Submitted',2:'Acknowledged',3:'Under Review',4:'Supplier Responded',5:'Resolved'};
+  const statusClassMap = {1:'submitted',2:'submitted',3:'review',4:'responded',5:'resolved'};
+  content.innerHTML = `
+    <div class="crumbs"><a onclick="goDashboard()">Dashboard</a><span class="sep">/</span><a onclick="goCreateQuery('apex')">Create Compliance Query</a><span class="sep">/</span><a onclick="goTracking(state.trackTab)">Query Tracking</a><span class="sep">/</span><span class="current">Query Details</span></div>
+    <div class="qd-head">
+      <button class="back-btn" onclick="goTracking(state.trackTab)">←</button>
+      <span style="color:var(--text-3);font-size:13px;">2026-${q.id.split('-')[2]}</span>
+      <span class="status-pill ${statusClassMap[q.stage]}">${statusLabelMap[q.stage].toUpperCase()}</span>
+    </div>
+    <div class="qd-title">${q.title}</div>
+    <div class="action-bar">
+      <button class="btn btn-danger-outline">⚠ Escalate</button>
+      <button class="btn btn-warn-outline">⏱ Request Update</button>
+      <button class="btn btn-neutral-outline">⊘ Reject Document</button>
+      <button class="btn btn-resolve" onclick="resolveQuery('${q.id}')">✓ Resolve &amp; Archive</button>
+    </div>
+    <div class="qd-grid">
+      <div class="qd-left">
+        <div class="card">
+          <div class="panel-title" style="margin-bottom:14px;">SUPPLIER COMPLIANCE PROFILE</div>
+          <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px;">
+            <div class="supplier-icon">🏢</div>
+            <div>
+              <div class="qd-sup-name">${s.name}</div>
+              <div class="qd-sup-cat">${s.category}</div>
+              <div class="qd-sup-loc">${s.location}</div>
+            </div>
+          </div>
+          <div class="qd-stat-grid">
+            <div class="qd-stat"><div class="qd-stat-label">HACCP TIER</div><div class="qd-stat-val" style="color:${s.risk==='High'?'var(--red)':s.risk==='Medium'?'var(--amber)':'var(--green)'}">${s.haccp==='Compliant'?'Compliant':s.haccp}</div></div>
+            <div class="qd-stat"><div class="qd-stat-label">RISK CLASS</div><div class="qd-stat-val" style="color:${s.risk==='High'?'var(--red)':s.risk==='Medium'?'var(--amber)':'var(--green)'}">${s.risk} Risk</div></div>
+            <div class="qd-stat"><div class="qd-stat-label">SAFETY SCORE</div><div class="qd-stat-val">${s.score}/100</div></div>
+            <div class="qd-stat"><div class="qd-stat-label">OPEN QUERIES</div><div class="qd-stat-val" style="color:var(--blue)">${s.queries} active</div></div>
+          </div>
+          <div class="contact-row">✉ ${s.contact}</div>
+          <div class="contact-row">Contact Specialist: <b>&nbsp;${s.specialist}</b></div>
+          <div class="contact-row" style="color:var(--text-3)">Partner Certified Since: ${s.since}</div>
+        </div>
+        <div class="card">
+          <div class="panel-title" style="margin-bottom:14px;">REGISTERED EXPIRY TRACKERS</div>
+          ${s.trackers.map(t=>`
+            <div class="qd-tracker">
+              <div class="tr-name">${t.name}<span class="exp-pill ${t.status}">${t.status==='near'?'Nearing Expiry':t.status.charAt(0).toUpperCase()+t.status.slice(1)}</span></div>
+              <div class="tr-date">Expiry calendar: ${t.date}</div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+      <div class="card thread-card">
+        <div class="thread-head">
+          <div><div class="thread-title">CENTRALIZED RESOLUTION THREAD</div><div class="thread-sub">Audit logs of all comments, file receipts, and QA warnings.</div></div>
+          <div class="thread-count">Total dialogue points: ${q.thread.length}</div>
+        </div>
+        ${q.attachInitial?`<div class="attach-row">⬇ ${q.attachInitial}</div>`:''}
+        ${q.thread.map(m=>{
+          if(m.bare) return `<div class="attach-row">⬇ ${m.file}</div>`;
+          return `
+          <div class="msg ${m.staff?'staff':''}">
+            <div class="msg-author ${m.staff?'staff':''}">${m.author}${m.time?`<span class="msg-time">${m.time}</span>`:''}</div>
+            <div class="bubble ${m.staff?'staff':'supplier'}">
+              ${m.text}
+              ${m.file?`<div class="msg-file"><div class="msg-file-label">SUBMITTED DOCUMENTATION ATTACHMENT:</div><div class="msg-file-chip">⬇ ${m.file}</div></div>`:''}
+            </div>
+          </div>`;
+        }).join('')}
+        <div class="reply-box">
+          <textarea class="reply-input" placeholder="Type dialogue response or paste standard audit commentary logs...">${replyDraft}</textarea>
+          <div class="reply-foot">
+            <input class="attach-field" placeholder="e.g. Approved_HACCP_Signature.pdf">
+            <button class="btn" style="background:var(--navy);color:#fff;" onclick="postMessage('${q.id}')">Post Message ➤</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function goQueryDetails(id){ state.view='details'; state.activeQueryId=id; render(); }
+function resolveQuery(id){
+  const q = queries.find(x=>x.id===id);
+  q.stage = 5;
+  if(!q.statuses.includes('resolved')) q.statuses.push('resolved');
+  q.statuses = q.statuses.filter(s=>s!=='open');
+  render();
+}
+function postMessage(id){
+  const ta = document.querySelector('.reply-input');
+  if(!ta || !ta.value.trim()) return;
+  const q = queries.find(x=>x.id===id);
+  q.thread.push({author:'Sam (Compliance Lead)', staff:true, time:'now', text:ta.value.trim()});
+  replyDraft='';
+  render();
+}
+
+/* ---------------- ROUTER ---------------- */
+function render(){
+  if(state.view==='dashboard') renderDashboard();
+  else if(state.view==='create') renderCreateQuery();
+  else if(state.view==='tracking') renderTracking();
+  else if(state.view==='details') renderDetails();
+}
+function goDashboard(){ state.view='dashboard'; render(); }
+document.addEventListener('click', ()=>{ if(cqDropdownOpen){ cqDropdownOpen=false; if(state.view==='create') renderCreateQuery(); }});
+render();
+</script>
+</body>
+</html>
